@@ -72,3 +72,4 @@ NCM params=912256  K=6  α=0.5  corruption 0.60→0.10
 === Baselines (same width/depth/steps/batch) ==============================
 mdlm params=818376
   mdlm step     0  loss 5.2188  (1s)
+  mdlm step   100  loss 1.6533  (63s)

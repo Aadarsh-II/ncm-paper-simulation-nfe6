@@ -1,0 +1,9 @@
+device: CPU (4 threads)
+Synthetic stories: vocab 72, L = 48, train 20000 / test 1000
+example: once upon a time there was a red prince named ben . he liked to read in the forest . he was very excited . one day ben found a happy book . the end .
+
+=== Stage 1: multiscale residual VQ-VAE tokenizer =========================
+ladder ℓ = [1, 10, 20, 29, 39, 48] (K=6, Σℓ=147), |V_k|=512, d=128, params=520520
+  vq step     0  loss 5.8970  recon-CE 5.4216  (1s)
+  vq step   100  loss 0.5005  recon-CE 0.1419  (79s)
+  vq step   200  loss 0.4996  recon-CE 0.1357  (152s)

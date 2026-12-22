@@ -15,7 +15,7 @@ use candle_nn::{Embedding, Linear, VarBuilder, VarMap, embedding, linear, ops};
 use rand::Rng;
 use rand::rngs::StdRng;
 
-use crate::nn::{Transformer, mask_from_fn, nll_per_row};
+use crate::nn::{Attn, Group, Transformer, mask_from_fn, nll_per_row};
 use crate::train::Trainer;
 use crate::vqvae::VqVae;
 
@@ -54,7 +54,9 @@ pub struct Ncm {
     pos_emb: Embedding,
     body: Transformer,
     head: Linear,
-    train_mask: Tensor,
+    /// Training attention pattern: the prefix sees itself; block k sees the
+    /// prefix and itself (computed block-sparse, not as a masked N×N matrix).
+    train_groups: Vec<Group>,
     level_masks: Vec<Tensor>,
     weights: Vec<f32>,
     dev: Device,
@@ -75,14 +77,11 @@ impl Ncm {
         let h = cfg.hidden;
         assert!(!cfg.aligned_prefix || p == *ladder.last().unwrap(), "aligned_prefix needs prefix == L");
 
-        // Block id per position: 0 = prefix, k+1 = level k.
-        let block_of: Vec<usize> = (0..n)
-            .map(|i| if i < p { 0 } else { (0..k).find(|&b| i < offsets[b + 1]).unwrap() + 1 })
-            .collect();
-        let train_mask = mask_from_fn(n, dev, |i, j| {
-            let (bi, bj) = (block_of[i], block_of[j]);
-            bj == 0 || bi == bj
-        })?;
+        let mut train_groups = vec![Group { queries: 0..p, keys: vec![0..p] }];
+        for b in 0..k {
+            let r = offsets[b]..offsets[b + 1];
+            train_groups.push(Group { queries: r.clone(), keys: vec![0..p, r] });
+        }
         // For level-k generation the sequence is [prefix | block k].
         let level_masks = ladder
             .iter()
@@ -106,7 +105,7 @@ impl Ncm {
             varmap,
             ladder,
             offsets,
-            train_mask,
+            train_groups,
             level_masks,
             weights,
             dev: dev.clone(),
@@ -200,7 +199,7 @@ impl Ncm {
             parts.push(self.level_inputs(vq, k, &cum[k])?);
         }
         let h = Tensor::cat(&parts, 1)?;
-        let h = self.body.forward(&h, Some(&self.train_mask), true)?;
+        let h = self.body.forward_attn(&h, Attn::Groups(&self.train_groups), true)?;
         let p = self.cfg.prefix;
         let n_tgt = self.offsets[self.k()] - p;
         let logits = self.head.forward(&h.narrow(1, p, n_tgt)?)?;

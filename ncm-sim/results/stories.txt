@@ -192,3 +192,95 @@ judge params=818376
   judge step  3000  loss 0.3569  (1999s)
   judge step  3100  loss 0.3673  (2079s)
   judge step  3200  loss 0.3706  (2158s)
+  judge step  3300  loss 0.3622  (2238s)
+  judge step  3400  loss 0.3474  (2320s)
+  judge step  3500  loss 0.3498  (2400s)
+  judge step  3600  loss 0.3556  (2477s)
+  judge step  3700  loss 0.3405  (2557s)
+  judge step  3800  loss 0.3521  (2639s)
+  judge step  3900  loss 0.3478  (2718s)
+  judge step  4000  loss 0.3406  (2798s)
+  judge step  4100  loss 0.3653  (2877s)
+  judge step  4200  loss 0.3707  (2953s)
+  judge step  4300  loss 0.3500  (3028s)
+  judge step  4400  loss 0.3637  (3103s)
+  judge step  4500  loss 0.3555  (3178s)
+  judge step  4600  loss 0.3458  (3253s)
+  judge step  4700  loss 0.3697  (3326s)
+  judge step  4800  loss 0.3448  (3395s)
+  judge step  4900  loss 0.3508  (3462s)
+  judge step  5000  loss 0.3519  (3529s)
+  judge step  5100  loss 0.3615  (3598s)
+  judge step  5200  loss 0.3578  (3665s)
+  judge step  5300  loss 0.3372  (3732s)
+  judge step  5400  loss 0.3527  (3800s)
+  judge step  5500  loss 0.3511  (3867s)
+  judge step  5600  loss 0.3431  (3941s)
+  judge step  5700  loss 0.3496  (4017s)
+  judge step  5800  loss 0.3529  (4093s)
+  judge step  5900  loss 0.3551  (4171s)
+  judge step  6000  loss 0.3568  (4247s)
+  judge step  6100  loss 0.3591  (4317s)
+  judge step  6200  loss 0.3465  (4381s)
+  judge step  6300  loss 0.3450  (4447s)
+  judge step  6400  loss 0.3467  (4515s)
+  judge step  6500  loss 0.3620  (4584s)
+  judge step  6600  loss 0.3562  (4650s)
+  judge step  6700  loss 0.3596  (4715s)
+  judge step  6800  loss 0.3681  (4781s)
+  judge step  6900  loss 0.3550  (4850s)
+  judge step  7000  loss 0.3498  (4917s)
+  judge step  7100  loss 0.3409  (4985s)
+  judge step  7200  loss 0.3525  (5054s)
+  judge step  7300  loss 0.3554  (5126s)
+  judge step  7400  loss 0.3343  (5187s)
+  judge step  7500  loss 0.3680  (5247s)
+  judge step  7600  loss 0.3594  (5306s)
+  judge step  7700  loss 0.3616  (5365s)
+  judge step  7800  loss 0.3619  (5423s)
+  judge step  7900  loss 0.3571  (5479s)
+  judge step  7999  loss 0.3555  (5534s)
+  judge training time 5534s
+
+=== Results: unconditional generation =====================================
+method               NFE   Gen.PPL↓   story%↑    sent%↑       H  distinct   ms/sample↓
+data                   -      1.575     100.0     100.0   3.004      1.00            -
+NCM (ours)             6      5.274       8.6      48.6   2.984      1.00         7.94
+MDLM T=6               6      7.377       2.7      43.2   3.010      1.00         9.97
+MDLM T=16             16      4.151       9.0      64.2   2.920      1.00        26.32
+MDLM T=48             48      1.665      98.8      99.7   2.909      0.99        78.29
+AR (no KV cache)      48      1.591      96.1      98.8   2.997      1.00        92.51
+story% = whole story exactly grammatical; sent% = well-formed, consistent sentences
+
+=== NCM generation trajectory (decoded after each level, coarse → fine) =
+  level  1 (ℓ= 1): once upon a time there was a little princess named lily . she day lily found a the kite . one day lily found a the house . the end .
+  level  2 (ℓ=10): once upon a time there was a little girl named lily . one day lily found a big hat . one day lily the in the park . the end .
+  level  3 (ℓ=20): once upon a time there was a little princess named lily . one day lily found a big hat . she day to read in the park . the end .
+  level  4 (ℓ=29): once upon a time there was a little princess named lily . one day lily found a big kite . she day to read in the park . the end .
+  level  5 (ℓ=39): once upon a time there was a little princess named lily . one day lily found a big kite . she liked to read in the park . the end .
+  level  6 (ℓ=48): once upon a time there was a little princess named lily . one day lily found a big kite . she liked to read in the park . the end .
+
+NCM (ours) samples:
+  - once upon a time there was a red prince named sam . one day sam found a shiny ball . he was very sad . the end . all
+  - once upon a time there was a red princess named emma . she was very sad . one day emma found a shiny kite . anna played with the box all day . the end .
+  - once upon a time there was a shiny boy named anna . she liked to read in the forest . anna played with the book all day . he was very scared . all day . anna played with book day . the end .
+
+MDLM T=6 samples:
+  - once upon a time there was a shiny boy named zoe . one day leo found a happy hat . she was very tired . the end .
+  - once upon a time there was a red prince named jack . one day sam found a happy hat . he liked to run in the school . the end .
+  - once upon a time there was a shiny princess named lily . one day zoe found a small toy . he was very excited . the end . .
+
+MDLM T=16 samples:
+  - once upon a time there was a shiny boy named tom . one day tom found a kind kite . he was very happy . the end .
+  - once upon a time there was a happy girl named jack . he day very excited . one day max found a happy box . the end .
+  - once upon a time there was a shiny boy named tom . one day very found a big kite . he was very excited . the end .
+
+MDLM T=48 samples:
+  - once upon a time there was a shiny prince named jack . one day jack found a old kite . he was very brave . the end .
+  - once upon a time there was a red princess named sue . one day sue found a small kite . she was very scared . the end .
+  - once upon a time there was a little prince named leo . one day leo found a happy kite . he was very brave . the end .
+
+AR (no KV cache) samples:
+  - once upon a time there was a shiny boy named tom . one day tom found a little kite . tom played with the kite all day . he liked to dance in the school . the end .
+  - once upon a time there was a red prince named jack . he liked to run in the garden . he was very she liked to read in the end .
+  - once upon a time there was a small princess named emma . she was very tired . she liked to swim in the school . the end .

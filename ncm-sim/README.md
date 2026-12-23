@@ -107,20 +107,74 @@ a 10% floor, clipping at 1.0).
 
 ## Results
 
-**The earlier results were invalid and are being re-run.** Up to commit
-`7a4d950`, no model actually trained below its output head. candle's
-`LayerNorm` sends contiguous inputs to a fused kernel applied with
-`apply_op3_no_bwd`, and `softmax_last_dim` is applied with `apply_op1_no_bwd`,
-so the backward pass stopped at the final layer norm. Every transformer
-layer and embedding kept its random initialization: each model was a linear
-readout over random features. `src/nn.rs` now uses differentiable versions,
-and `nn::tests::gradients_reach_every_parameter` guards against a repeat.
+### Stories (unconditional generation)
 
-After the fix, a 2-layer AR or MDLM model learns to copy its prompt in about
-200 steps (loss 2.2 → 0.0003). Before the fix, neither could.
+Default settings: K = 6 levels, 4,000 generator steps, CPU (4 threads).
+Single run, one seed. Full log:
+[`results/stories.txt`](results/stories.txt).
 
-The old logs are kept in `results/pre-fix/` for reference only. New results
-will be added here once the re-runs finish.
+**Tokenizer (held-out).** 100% token and exact-sequence reconstruction,
+90.9% mean codebook utilization. Decoding from only the first `k` levels
+gives 76.9% token accuracy for k = 1 (a single token for 48 words), 98.5%
+for k = 2 and 99.7% for k = 3. This matches the paper's Table 1 trend: the
+coarse levels carry most of the content.
+
+| method | NFE | Gen. PPL ↓ | story% ↑ | sent% ↑ | H | ms/sample ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| data | – | 1.58 | 100.0 | 100.0 | 3.00 | – |
+| **NCM** | **6** | **5.27** | **8.6** | **48.6** | 2.98 | **7.9** |
+| MDLM T=6 | 6 | 7.38 | 2.7 | 43.2 | 3.01 | 10.0 |
+| MDLM T=16 | 16 | 4.15 | 9.0 | 64.2 | 2.92 | 26.3 |
+| MDLM T=48 | 48 | 1.67 | 98.8 | 99.7 | 2.91 | 78.3 |
+| AR (no KV cache) | 48 | 1.59 | 96.1 | 98.8 | 3.00 | 92.5 |
+
+Distinct-sample rate is 99–100% for every method.
+
+What this shows:
+
+- **At the same NFE, NCM beats MDLM.** With 6 passes, NCM has lower Gen. PPL
+  (5.27 vs 7.38), about 3× as many fully grammatical stories (8.6% vs 2.7%),
+  more valid sentences, and is slightly faster per sample.
+- **NCM with 6 passes is roughly level with MDLM with 16.** It produces as
+  many fully grammatical stories (8.6% vs 9.0%) in 2.7× fewer passes and 3.3×
+  less time. MDLM T=16 is still better on Gen. PPL and sent%.
+- **The paper's headline claim does not reproduce at this scale.** The paper
+  reports NCM at about K passes close to many-step baselines. Here MDLM with
+  48 passes and AR reach 96–99% fully grammatical stories, while NCM reaches
+  8.6%.
+- **Generation is coarse to fine, as in the paper.** Decoding after each
+  level, level 1 (one token) already fixes the story's template and hero.
+  Levels 2–5 repair local words, for example `she day to read` → `she liked
+  to read`. Level 6 changes nothing (see the trajectory in the log).
+
+Caveats:
+
+- **NCM trained 5.2–5.5× longer in wall time.** All models share steps and
+  batch size, but an NCM training sequence holds 148 tokens (1 prefix + Σℓ =
+  147) against 49 for MDLM and AR. Training took 13,458 s for NCM, against
+  2,428 s for MDLM and 2,567 s for AR.
+- **NCM looks undertrained.** Its loss was still falling at step 4,000 (7.27
+  → about 1.2). Its errors are global: stories run too long, repeat
+  segments, or switch the hero's name or gender. The tokenizer is perfect, so
+  these errors come from the generator.
+- **Level 1 is underused.** It uses only 51% of its codebook (the other levels
+  use 98–100%).
+
+### Sudoku
+
+Pending. The run needs a GPU or a long CPU run and will be added here.
+
+### Earlier results were invalid
+
+Up to commit `7a4d950`, no model actually trained below its output head.
+candle's `LayerNorm` sends contiguous inputs to a fused kernel applied with
+`apply_op3_no_bwd`, and `softmax_last_dim` is applied with
+`apply_op1_no_bwd`, so the backward pass stopped at the final layer norm.
+Every transformer layer and embedding kept its random initialization: each
+model was a linear readout over random features. `src/nn.rs` now pairs the
+fused kernels with analytic backward passes, and
+`nn::tests::gradients_reach_every_parameter` guards against a repeat. The
+old logs are kept in `results/pre-fix/` for reference only.
 
 ## Differences from the paper (scale and simplifications)
 

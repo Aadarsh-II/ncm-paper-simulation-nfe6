@@ -1,0 +1,21 @@
+# Development build with plain rustc (no dependencies), used to unit-test the
+# Rust-dialect sources while the Rattle toolchain is unavailable. The real
+# build is Rattle's: see ../README.md.
+[package]
+name = "ncm-rattle-dev"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "ncm-rattle"
+path = "../src/main.rs"
+
+[dependencies]
+checks = { path = "checks" }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+
+[workspace]

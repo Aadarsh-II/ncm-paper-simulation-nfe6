@@ -1,0 +1,12 @@
+"""The NCM simulation, built and verified with Rattle's Bazel rules."""
+
+module(name = "ncm_rattle")
+
+bazel_dep(name = "rattle")
+
+# Point this at the `rattle/` folder of a checkout of github.com/anthropics/rattle,
+# or set it in user.bazelrc with `common --override_module=rattle=/path/to/rattle/rattle`.
+local_path_override(
+    module_name = "rattle",
+    path = "../../anthropics/rattle/rattle",
+)

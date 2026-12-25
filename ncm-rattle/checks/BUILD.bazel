@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Plain Rattle: every contract in src/ is proved by proofs/.
+rattle_library(
+    name = "checks",
+    deps = ["@rattle//library/std"],
+)

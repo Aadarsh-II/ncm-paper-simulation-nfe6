@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+# The simulation: Rust-dialect sources in src/, which Rattle proves memory-safe,
+# on top of the proved `checks` crate. `bazel build :ncm` builds and verifies
+# both; `o3 = True` gives an optimized executable.
+rattle_binary(
+    name = "ncm",
+    o3 = True,
+    deps = [
+        "//checks",
+        "@rattle//library/std",
+    ],
+)

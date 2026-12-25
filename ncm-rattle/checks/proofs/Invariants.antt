@@ -1,0 +1,47 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.checks.crate.given use is_solved-given, linear_ladder-given
+from Rattle.checks.specs use CellsUpTo, DistinctBelow, DistinctFrom, rung
+from native.List use get_or, length
+from std.Path use ◌≡◌
+
+abbrev pub linear_ladder {𝓁} : linear_ladder-given {𝓁, _}
+linear_ladder = record {
+  rungs = λ now.
+      (2 ≤ now.k)
+      × (now.k ≤ now.l)
+      × (now.l < 2147483648)
+      × (now.b ≡ now.k - 1)
+      × (now.i ≤ now.k)
+      × (length now.out ≡ now.i)
+      × ((j : ℕ) → j < now.i → get_or now.out j 0 ≡ rung now.l now.k j);
+  rungs-measure = λ now. now.k - now.i;
+}
+
+abbrev pub is_solved {𝓁} : is_solved-given {𝓁, _}
+is_solved = record {
+  cells = λ now.
+      (now.i ≤ 81)
+      × (length now.clues.now ≡ 81)
+      × (length now.board.now ≡ 81)
+      × CellsUpTo now.clues.now now.board.now now.i;
+  cells-measure = λ now. 81 - now.i;
+  pairs = λ now.
+      (now.a ≤ 81)
+      × (length now.clues.now ≡ 81)
+      × (length now.board.now ≡ 81)
+      × CellsUpTo now.clues.now now.board.now 81
+      × DistinctBelow now.board.now now.a;
+  pairs-measure = λ now. 81 - now.a;
+  later = λ now.
+      (now.a < 81)
+      × (now.a + 1 ≤ now.b)
+      × (now.b ≤ 81)
+      × (length now.clues.now ≡ 81)
+      × (length now.board.now ≡ 81)
+      × CellsUpTo now.clues.now now.board.now 81
+      × DistinctBelow now.board.now now.a
+      × DistinctFrom now.board.now now.a now.b;
+  later-measure = λ now. 81 - now.b;
+}

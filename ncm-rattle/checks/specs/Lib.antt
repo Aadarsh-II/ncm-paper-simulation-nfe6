@@ -1,0 +1,39 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, eqb, false, true, length, ℕ, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌||◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_or
+
+-- Rung i of the linear ladder from 1 to l with k rungs: 1 + round((l − 1)·i / (k − 1)), with halves rounded up.
+abbrev pub rung : ℕ → ℕ → ℕ → ℕ
+rung l k i = 1 + (2 * ((l - 1) * i) + (k - 1)) / (2 * (k - 1))
+
+-- Whether cells i and j of a row-major 9×9 board share a row, a column or a 3×3 box.
+abbrev pub same_unit : ℕ → ℕ → Bool
+same_unit i j = (eqb (i / 9) (j / 9) || eqb (i % 9) (j % 9)) || (eqb (i / 27) (j / 27) && eqb (i % 9 / 3) (j % 9 / 3))
+
+-- Cell i of a board, or 0 past its end.
+abbrev pub cell : List ℕ → ℕ → ℕ
+cell xs i = get_or xs i 0
+
+-- `board` is a complete, valid Sudoku grid that keeps every clue of `clues` (0 is a blank).
+pub record Solves (clues board : List ℕ) : Type 0 where
+  pub clue_cells : length clues ≡ 81
+  pub board_cells : length board ≡ 81
+  pub digits : (i : ℕ) → i < 81 → (1 ≤ cell board i) × (cell board i ≤ 9)
+  pub keeps : (i : ℕ) → i < 81 → cell clues i ≢ 0 → cell clues i ≡ cell board i
+  pub distinct : (i j : ℕ) → i < j → j < 81 → same_unit i j ≡ true → cell board i ≢ cell board j
+
+-- What the checker's loops have established so far.
+
+-- Cells 0 .. n − 1 hold digits and keep their clues.
+abbrev pub CellsUpTo : List ℕ → List ℕ → ℕ → Type 0
+CellsUpTo clues board n =
+    (m : ℕ) → m < n → ((1 ≤ cell board m) × (cell board m ≤ 9)) × (cell clues m ≢ 0 → cell clues m ≡ cell board m)
+
+-- Cell a differs from every later cell before n that shares a unit with it.
+abbrev pub DistinctFrom : List ℕ → ℕ → ℕ → Type 0
+DistinctFrom board a n = (y : ℕ) → a < y → y < n → same_unit a y ≡ true → cell board a ≢ cell board y
+
+-- Each cell before n differs from every later cell that shares a unit with it.
+abbrev pub DistinctBelow : List ℕ → ℕ → Type 0
+DistinctBelow board n = (x : ℕ) → x < n → DistinctFrom board x 81

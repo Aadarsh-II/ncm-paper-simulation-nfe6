@@ -1,0 +1,90 @@
+#![targets("x86_64-linux")]
+
+//! The parts of the NCM simulation whose claims are proved: the multiscale
+//! ladder that every model is built on, and the checker that scores Sudoku
+//! results. Their contracts are below; `specs/` defines the words that they
+//! use and `proofs/` holds the machine-checked proofs.
+
+ghost { from native.List use get_or };
+
+/// The linear multiscale ladder ℓ_1 < ℓ_2 < … < ℓ_K = L of the paper
+/// (Appendix F.1): ℓ_i = 1 + round((L − 1)·i / (K − 1)), or just [L] for K = 1.
+#[total]
+pub fn linear_ladder(l: usize, k: usize) -> Vec<usize>
+    requires { (1 ≤ k) × (k ≤ l) × (l < 2147483648) }
+    ensures len { length result ≡ k }
+    ensures first { 2 ≤ k → get_or result 0 0 ≡ 1 }
+    ensures last { get_or result (k - 1) 0 ≡ l }
+    ensures increasing { (i : ℕ) → i + 1 < k → get_or result i 0 < get_or result (i + 1) 0 }
+{
+    let mut out = Vec::new();
+    if k <= 1 {
+        out.push(l);
+        return out;
+    }
+    let b = k - 1;
+    let mut i = 0;
+    'rungs: while i < k {
+        out.push(1 + (2 * ((l - 1) * i) + b) / (2 * b));
+        i += 1;
+    }
+    out
+}
+
+/// Whether cells `i` and `j` of a row-major 9×9 board share a row, a column
+/// or a 3×3 box.
+#[total]
+fn same_unit(i: usize, j: usize) -> bool
+    ensures { result ≡ specs.same_unit i j }
+{
+    if i / 9 == j / 9 {
+        return true;
+    }
+    if i % 9 == j % 9 {
+        return true;
+    }
+    i / 27 == j / 27 && (i % 9) / 3 == (j % 9) / 3
+}
+
+/// Whether `board` is a complete, valid Sudoku grid that keeps every clue of
+/// `clues` (0 = blank). Proved both ways: it says yes exactly when
+/// `specs.Solves` holds.
+#[total]
+pub fn is_solved(clues: &[u32], board: &[u32]) -> bool
+    ensures sound { result ≡ true → specs.Solves clues.now board.now }
+    ensures complete { specs.Solves clues.now board.now → result ≡ true }
+{
+    if clues.len() != 81 {
+        return false;
+    }
+    if board.len() != 81 {
+        return false;
+    }
+    let mut i = 0;
+    'cells: while i < 81 {
+        let v = board[i];
+        if v < 1 {
+            return false;
+        }
+        if v > 9 {
+            return false;
+        }
+        let c = clues[i];
+        if c != 0 && c != v {
+            return false;
+        }
+        i += 1;
+    }
+    let mut a = 0;
+    'pairs: while a < 81 {
+        let mut b = a + 1;
+        'later: while b < 81 {
+            if same_unit(a, b) && board[a] == board[b] {
+                return false;
+            }
+            b += 1;
+        }
+        a += 1;
+    }
+    true
+}
